@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 
@@ -21,7 +22,15 @@ class MusicService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this).build()
+        player = ExoPlayer.Builder(this).build().apply {
+            setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .build(),
+                true
+            )
+        }
     }
 
     override fun onDestroy() {
@@ -40,16 +49,12 @@ class MusicService : Service() {
         player.stop()
     }
 
-    fun addSong(url: String) {
+    fun playSong(url: String) {
+        Log.d("MusicService", "Playing: $url")
         val item = MediaItem.fromUri(url)
-        playlist.add(item)
-        player.addMediaItem(item)
-
-        // If nothing is playing yet, start
-        if (!player.isPlaying) {
-            player.prepare()
-            player.play()
-        }
+        player.setMediaItem(item)
+        player.prepare()
+        player.playWhenReady = true
     }
 
     fun getPlaylist(): List<MediaItem> = playlist

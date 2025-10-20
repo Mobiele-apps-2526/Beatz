@@ -1,30 +1,31 @@
 package be.ucll.beatz.models
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.util.Date
 
 @Serializable
 data class Song(
     val id: Int,
     val title: String,
-    val artists: Array<String>,
+    val artists: List<String> = emptyList(),
     val genre: Genre,
-    val moods: Array<String>,
-    val audio: String,
-    val image: String,
-    val lyrics: String,
-    val color: String,
-    val duration: Int
+    val moods: List<String> = emptyList(),
+    val audio: String = "",
+    val image: String = "",
+    val lyrics: String = "",
+    val color: String = "",
+    val duration: Int = 0
 )
 
-enum class Genre(val value: String){
-    HOUSE("House"),
-    ELECTRONIC("Electronic"),
-    DRUM_AND_BASS("Drum & Bass"),
-    INDIE_DANCE("Indie Dance"),
-    ELECTRONIC_POP("Electronic Pop"),
-    MELODIC_DUBSTEP("Melodic Dubstep"),
-    BASS("Bass")
-}
 
+@Serializable
+enum class Genre {
+    @SerialName("House") HOUSE,
+    @SerialName("Electronic") ELECTRONIC,
+    @SerialName("Drum & Bass") DRUM_AND_BASS,
+    @SerialName("Indie Dance") INDIE_DANCE,
+    @SerialName("Electronic Pop") ELECTRONIC_POP,
+    @SerialName("Melodic Dubstep") MELODIC_DUBSTEP,
+    @SerialName("Bass") BASS
+}
 

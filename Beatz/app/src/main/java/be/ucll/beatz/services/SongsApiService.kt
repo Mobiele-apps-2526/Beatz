@@ -10,11 +10,13 @@ import retrofit2.http.Header
 import retrofit2.http.Path
 
 private const val BASE_URL =
-    "https://ljwuuingiufvyscnwdac.supabase.co"
+    "https://ljwuuingiufvyscnwdac.supabase.co/rest/v1/"
 
 const val API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqd3V1aW5naXVmdnlzY253ZGFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAyOTIzMDEsImV4cCI6MjA3NTg2ODMwMX0.vHTQSDt90ayNYCR33SlsHGXSkAjYogKqRi67MogryiY"
+private val json = Json { ignoreUnknownKeys = true }
+
 private val retrofit = Retrofit.Builder()
-    .addConverterFactory(Json.asConverterFactory("application/json".toMediaType()))
+    .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
     .baseUrl(BASE_URL)
     .build()
 interface SongApiService {

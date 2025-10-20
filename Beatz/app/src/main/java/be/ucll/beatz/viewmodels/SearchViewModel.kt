@@ -8,11 +8,16 @@ import be.ucll.beatz.services.MusicService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+class SearchViewModel : ViewModel() {
+    private var musicService: MusicService? = null
+    private val songRepository = SongRepository()
 
-class SearchViewModel(val songRepository: SongRepository, val musicService: MusicService): ViewModel() {
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
+    val songs: StateFlow<List<Song>> = _songs
 
-    val songs:  StateFlow<List<Song>> = _songs
+    fun setMusicService(service: MusicService?) {
+        musicService = service
+    }
 
     init {
         viewModelScope.launch {
@@ -22,6 +27,8 @@ class SearchViewModel(val songRepository: SongRepository, val musicService: Musi
     }
 
     fun playSong(song: Song) {
-        musicService.addSong(song.audio)
+        if (musicService != null) {
+            musicService?.playSong(song.audio)
+        }
     }
 }
