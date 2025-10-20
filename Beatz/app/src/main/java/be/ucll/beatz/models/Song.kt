@@ -1,16 +1,10 @@
 package be.ucll.beatz.models
 
-
-import android.R
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import java.util.Date
 
-@Entity(tableName = "songs")
 @Serializable
 data class Song(
-    @PrimaryKey
     val id: Int,
     val title: String,
     val artists: Array<String>,

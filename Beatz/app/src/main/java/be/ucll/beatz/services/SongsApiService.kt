@@ -26,7 +26,7 @@ interface SongApiService {
     ): List<Song>
     @GET("songs/{id}")
     suspend fun getSong(
-        @Path("id") id : String,
+        @Path("id") id : Int,
         @Header("apikey") apiKey: String = API_KEY,
         @Header("Authorization") auth: String = "Bearer ${API_KEY}",
         @Header("Accept") accept: String = "application/json"
