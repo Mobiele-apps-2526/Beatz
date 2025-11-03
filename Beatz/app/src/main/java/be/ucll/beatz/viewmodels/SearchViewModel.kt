@@ -29,6 +29,8 @@ class SearchViewModel : ViewModel() {
     }
 
     fun playSong(song: Song) {
-        PlaybackManager.play(song.audio)
+        PlaybackManager.clearQueue()
+        PlaybackManager.addToQueue(song)
+        PlaybackManager.play()
     }
 }
