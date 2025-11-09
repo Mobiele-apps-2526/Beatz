@@ -7,7 +7,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import retrofit2.Retrofit
 import retrofit2.http.GET
 import retrofit2.http.Header
-import retrofit2.http.Path
+import retrofit2.http.Query
 
 private const val BASE_URL =
     "https://ljwuuingiufvyscnwdac.supabase.co/rest/v1/"
@@ -21,18 +21,22 @@ private val retrofit = Retrofit.Builder()
     .build()
 interface SongApiService {
     @GET("songs")
-    suspend fun getSongs(
+    suspend fun getSong(
+        @Query("id") id: String, // e.g. "eq.5"
+        @Query("select") select: String = "*", // get all columns
         @Header("apikey") apiKey: String = API_KEY,
-        @Header("Authorization") auth: String = "Bearer ${API_KEY}",
+        @Header("Authorization") auth: String = "Bearer $API_KEY",
         @Header("Accept") accept: String = "application/json"
     ): List<Song>
-    @GET("songs/{id}")
-    suspend fun getSong(
-        @Path("id") id : Int,
+
+    @GET("songs")
+    suspend fun getSongs(
+        @Query("select") select: String = "*",
+        @Query("limit") limit: String,
         @Header("apikey") apiKey: String = API_KEY,
-        @Header("Authorization") auth: String = "Bearer ${API_KEY}",
+        @Header("Authorization") auth: String = "Bearer $API_KEY",
         @Header("Accept") accept: String = "application/json"
-        ): Song
+    ): List<Song>
 }
 object SongApi {
     val retrofitService : SongApiService by lazy {
