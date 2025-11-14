@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import be.ucll.beatz.models.Song
 
+
 @Composable
 fun PlayerView(
     currentSong: Song,
