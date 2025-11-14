@@ -16,9 +16,12 @@ class SearchViewModel : ViewModel() {
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = _songs
 
+    private val _currentSong = MutableStateFlow<Song?>(null)
+    val currentSong: StateFlow<Song?> = _currentSong
+
     init {
         viewModelScope.launch {
-            val loadedSongs = songRepository.getSongs()
+            val loadedSongs = songRepository.getSongs("20")
             _songs.value = loadedSongs
         }
     }
@@ -31,6 +34,7 @@ class SearchViewModel : ViewModel() {
     fun playSong(song: Song) {
         PlaybackManager.clearQueue()
         PlaybackManager.addToQueue(song)
-        PlaybackManager.play()
+        PlaybackManager.play(song)
+        _currentSong.value = song
     }
 }
