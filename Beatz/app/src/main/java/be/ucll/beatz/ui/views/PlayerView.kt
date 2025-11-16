@@ -66,7 +66,7 @@ fun PlayerView(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = currentSong.artists.joinToString(", "),
+                    text = currentSong.artists?.joinToString(", ") ?: "Unknown Artist",
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

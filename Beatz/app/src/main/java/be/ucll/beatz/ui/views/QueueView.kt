@@ -53,8 +53,12 @@ fun QueueView(
 @Composable
 fun NowPlaying(viewModel: QueueViewModel) {
     val currentSong by viewModel.currentSong.collectAsState()
-    SongCard(
-        song = currentSong,
-        onItemClick = { song -> viewModel.currentSongClick(song) }
-    )
+
+    // Only show SongCard if there's a song
+    currentSong?.let { song ->
+        SongCard(
+            song = song,
+            onItemClick = { viewModel.currentSongClick(it) }
+        )
+    }
 }
