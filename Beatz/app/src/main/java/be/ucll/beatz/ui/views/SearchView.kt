@@ -47,12 +47,20 @@ fun SearchView(
             onMoodSelected = viewModel::onMoodSelected,
             viewModel = viewModel
         )
-
-        SongList(
-            songs = songs,
-            onListItemClick = { song -> viewModel.playSong(song) },
-            modifier = Modifier.weight(1f)
-        )
+        if (songs.isEmpty()) {
+            Text(
+                text = "No songs found"
+            )
+        } else {
+            Text(
+                text = "${songs.size} songs found"
+            )
+            SongList(
+                songs = songs,
+                onListItemClick = { song -> viewModel.playSong(song) },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
