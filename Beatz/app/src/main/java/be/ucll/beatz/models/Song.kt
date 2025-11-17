@@ -24,7 +24,6 @@ enum class Genre(val displayName: String, val colorHex: Long) {
     @SerialName("Electronic") ELECTRONIC("Electronic", 0xFFFFFFFF),
     @SerialName("Drum & Bass") DRUM_AND_BASS("Drum & Bass", 0xFFFF00FF),
     @SerialName("Indie Dance") INDIE_DANCE("Indie Dance", 0xFFFFA500),
-    @SerialName("Electronic Pop") ELECTRONIC_POP("Electronic Pop", 0xFFD8BFD8),
     @SerialName("Melodic Dubstep") MELODIC_DUBSTEP("Melodic Dubstep", 0xFF00FFFF),
     @SerialName("Bass") BASS("Bass", 0xFF000000);
 
