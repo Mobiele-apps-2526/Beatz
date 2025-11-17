@@ -103,7 +103,7 @@ fun SongCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = song.artists.joinToString(", "),
+                    text = song.artists?.joinToString(", ") ?: "Unknown Artist",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(2.dp)
                 )

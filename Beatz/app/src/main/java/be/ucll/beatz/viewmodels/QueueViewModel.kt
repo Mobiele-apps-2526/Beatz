@@ -13,8 +13,7 @@ class QueueViewModel : ViewModel() {
     val queue = MutableStateFlow<List<Song>>(emptyList())
     private val songRepository = SongRepository()
 
-    private val _currentSong = MutableStateFlow<Song>(getCurrentSong())
-    val currentSong: StateFlow<Song> = _currentSong
+    val currentSong = PlaybackManager.currentSong
 
     init {
         viewModelScope.launch {
@@ -30,18 +29,12 @@ class QueueViewModel : ViewModel() {
         return queue
     }
 
-    fun getCurrentSong(): Song {
-        val currentSong = PlaybackManager.getCurrentSong()
-        return currentSong
-    }
-
     fun currentSongClick(song: Song) {
         queue.value = getQueue()
     }
 
     fun updateQueue() {
         queue.value = getQueue()
-        _currentSong.value = getCurrentSong()
     }
 
     fun clearQueue() {

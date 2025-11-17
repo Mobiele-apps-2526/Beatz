@@ -10,6 +10,9 @@ import be.ucll.beatz.models.Song
 import be.ucll.beatz.services.PlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 object PlaybackManager {
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -17,6 +20,10 @@ object PlaybackManager {
     private var isInitialized = false
 
     private val queue = mutableListOf<Song>()
+
+    private val _currentSong = MutableStateFlow<Song?>(null)
+    val currentSong: StateFlow<Song?> = _currentSong.asStateFlow()
+
     fun initialize(context: Context, onReady: (() -> Unit)? = null) {
         if (isInitialized) {
             onReady?.invoke()
@@ -42,15 +49,19 @@ object PlaybackManager {
         val index = queue.indexOf(song)
 
         if (index != -1) {
-              // Song is in the queue, skip to
+              // Song is in the queue, skip to it
                 controller?.seekTo(index, 0)
                 controller?.prepare()
                 controller?.play()
+                _currentSong.value = song
             } else {
                 // Song not in queue, play it
-                controller?.setMediaItem(MediaItem.fromUri(song.audio))
-                controller?.prepare()
-                controller?.play()
+                song.audio?.let { audioUrl ->
+                    controller?.setMediaItem(MediaItem.fromUri(audioUrl))
+                    controller?.prepare()
+                    controller?.play()
+                    _currentSong.value = song
+                }
         }
     }
     fun pause() {
@@ -60,11 +71,21 @@ object PlaybackManager {
     fun next() {
         controller?.seekToNextMediaItem()
         controller?.play()
+
+        val newIndex = controller?.currentMediaItemIndex ?: return
+        if (newIndex in queue.indices) {
+            _currentSong.value = queue[newIndex]
+        }
     }
 
     fun previous() {
         controller?.seekToPreviousMediaItem()
         controller?.play()
+
+        val newIndex = controller?.currentMediaItemIndex ?: return
+        if (newIndex in queue.indices) {
+            _currentSong.value = queue[newIndex]
+        }
     }
 
     fun skipTo(song: Song) {
@@ -82,6 +103,7 @@ object PlaybackManager {
         // Seek to start of this song (now at index 0)
         controller?.seekTo(0, 0)
         controller?.play()
+        _currentSong.value = song
     }
 
     fun addToQueue(song: Song) {
@@ -90,8 +112,10 @@ object PlaybackManager {
             return
         }
 
-        queue.add(song)
-        controller?.addMediaItem(MediaItem.fromUri(song.audio))
+        song.audio?.let { audioUrl ->
+            queue.add(song)
+            controller?.addMediaItem(MediaItem.fromUri(audioUrl))
+        }
     }
 
     fun clearQueue() {
@@ -119,11 +143,7 @@ object PlaybackManager {
 
     fun getQueue(): List<Song> = queue.toList()
 
-    fun getCurrentSong(): Song {
-        val index = controller?.currentMediaItemIndex ?: 0
-        val safeIndex = index.coerceIn(0, queue.size - 1)
-        return queue[safeIndex]
-    }
+    fun getCurrentSong(): Song? = _currentSong.value
 
     fun toggleShuffle() {
         controller?.shuffleModeEnabled = !(controller?.shuffleModeEnabled ?: false)
