@@ -40,11 +40,21 @@ player view: maken van een playerview. wanneer er op song gedrukt wordt opent de
 code player view in viewmodel plaatsen ipv. in view 2u
 
 
-Week 7 (10/11): ..... uren:
+Week 7 (10/11): Andres: 7 uren, Rens: … uren:
+Andres
+Implementeren van zoeken op titel en artiest met filters voor genre en moods 4u
+Debuggen van problemen met song API, database errors en dropdowns 2.5u
+Moods filteren wanneer genre is ingesteld 0.5u
 
 
 
 
+Rens
+
+errors oplossen door foutje github 1u
+slider van playerview laten oplopen naarmate de song verder speelt        1.5u
+slider kunnen bewegen voor doorspoelen/terugspoelen song        X
+menu voor songs in queue (Queue View)                X
 
 
 Week 8 (17/11): ..... uren:
