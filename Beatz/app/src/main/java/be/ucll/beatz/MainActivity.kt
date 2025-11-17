@@ -1,6 +1,7 @@
 package be.ucll.beatz
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,17 +12,19 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import be.ucll.beatz.repositories.PlaybackManager
 import be.ucll.beatz.repositories.SongRepository
+import be.ucll.beatz.services.PlaylistDatabase
 import be.ucll.beatz.ui.theme.BeatzTheme
 import be.ucll.beatz.ui.views.SearchView
 import be.ucll.beatz.viewmodels.SearchViewModel
+import com.example.monkeyfinder.repositories.PlaylistDatabaseRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
 class MainActivity : ComponentActivity() {
 
     private val searchViewModel: SearchViewModel by viewModels()
     private val songRepository = SongRepository()
+    private lateinit var playlistRepository: PlaylistDatabaseRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,18 +32,27 @@ class MainActivity : ComponentActivity() {
 
         PlaybackManager.initialize(this)
 
+        playlistRepository = PlaylistDatabaseRepository(
+            PlaylistDatabase.getInstance(applicationContext).playlistDao()
+        )
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            playlistRepository.seed()
+            Log.d("PlaylistDatabaseRepository", "Playlists seeded")
+            Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylists().toString())
+            Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylist("favorites").toString())
+            Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylist("Workout").toString())
+        }
+
         lifecycleScope.launch {
             val songs = withContext(Dispatchers.IO) {
                 try {
                     songRepository.getSongs("20")
                 } catch (e: Exception) {
                     e.printStackTrace()
-                    // Return an empty list on error
                     emptyList()
                 }
             }
-            // Always update the ViewModel with the result, even if it's empty.
-            // The UI will then correctly display the state.
             searchViewModel.setSongs(songs)
         }
 

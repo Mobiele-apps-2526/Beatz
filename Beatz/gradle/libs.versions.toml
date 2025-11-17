@@ -20,6 +20,7 @@ room = "2.8.2"
 ksp = "2.2.20-2.0.3"
 media3Session = "1.8.0"
 
+
 [libraries]
 androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
