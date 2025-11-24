@@ -1,0 +1,90 @@
+﻿Wekelijks rapport
+
+
+Student(e):  Andres & Rens                                                   
+
+
+Overzicht activiteiten
+
+
+Week 5 (20/10): Andres: 6 uren, Rens: 5 uren
+
+
+Andres
+Database vullen met songs, lyrics en images 2u
+Lazy column UI gemaakt en repository aan viewmodel gelinkt 1.5u
+Player gelinkt aan UI via viewmodel, PlaybackService en PlaybackManager 2.5u
+
+
+Rens
+Database aanmaken en aanvullen met songs, lyrics en images. 2u
+Probleem met opstarten programma oplossen. 1u
+Link leggen met database in programma (SongApiService) en song model maken. 2u
+
+
+Week 6 (03/11): Andres: 5.25 uren, Rens: 6 uren
+
+
+Andres
+Updaten van de PlaybackManager (shuffle, loop, play, pause, skipTo, clearQueue, getQueue enz…) 1.75u
+Maken van de QueueView en QueueViewModel 2u
+Testen van de queue en problemen debuggen 1.5u
+Rens
+Fixen van Search view UI {
+afbeelding grootte aanpassen, rounded border, als titel te lang is afkorten met … en onderlijning na iedere song voor te zien waar de song card eindigt. } 2u
+
+
+player view: maken van een playerview. wanneer er op song gedrukt wordt opent deze in een groot venster met artwork, progressie en knoppen voor volgende, terug, pauze enz..  2u
+
+
+code player view in viewmodel plaatsen ipv. in view 2u
+
+
+Week 7 (10/11): Andres: 7 uren, Rens: … uren
+Andres
+Implementeren van zoeken op titel en artiest met filters voor genre en moods 4u
+Debuggen van problemen met song API, database errors en dropdowns 2.5u
+Moods filteren wanneer genre is ingesteld 0.5u
+
+
+
+
+Rens
+
+errors oplossen door foutje github 1u
+slider van playerview laten oplopen naarmate de song verder speelt        1.5u
+slider kunnen bewegen voor doorspoelen/terugspoelen song        X
+menu voor songs in queue (Queue View)                X
+
+
+Week 8 (17/11): Andres: 3 uren, Rens: uren
+Andres
+Playlist database en functionaliteit toegevoegd 3u
+
+
+
+
+
+
+Week 9 (24/11): ..... uren:
+
+
+
+
+
+
+Week 10 (01/12): ..... uren:
+
+
+
+
+
+
+Week 11 (08/12): ..... uren:
+
+
+
+
+
+
+Week 12 en volgende weken (15/12): ..... uren:
