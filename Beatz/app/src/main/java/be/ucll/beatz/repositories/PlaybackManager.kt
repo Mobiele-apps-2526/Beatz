@@ -97,6 +97,7 @@ object PlaybackManager {
                 }
             }
             download(song, File(appContext.cacheDir, "${song.id}.mp3"))
+            removeDownload(song)
         }
     }
 
@@ -145,6 +146,23 @@ object PlaybackManager {
                 downloadDao.update(info.copy(status = DownloadStatus.COMPLETED, localPath = targetFile.absolutePath))
             } catch (e: Exception) {
                 downloadDao.update(info.copy(status = DownloadStatus.FAILED, error = e.message))
+            }
+        }
+    }
+
+    fun removeDownload(song: Song) {
+        dbScope.launch {
+            val downloadInfo = downloadDao.getDownload(song.id)
+            if (downloadInfo != null) {
+                // Delete local file if exists
+                downloadInfo.localPath?.let { path ->
+                    val file = File(path)
+                    if (file.exists()) {
+                        file.delete()
+                    }
+                }
+                // Remove from database
+                downloadDao.update(downloadInfo.copy(status = DownloadStatus.IDLE, localPath = null, error = null))
             }
         }
     }
