@@ -32,6 +32,9 @@ object PlaybackManager {
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
+    // Track when we last performed a seek to avoid polling from overwriting it
+    private var lastSeekTime = 0L
+
     // Coroutine scope for polling the position
     private val pollingScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -51,12 +54,17 @@ object PlaybackManager {
             pollingScope.launch {
                 while (true) {
                     try {
-                        val pos = controller?.currentPosition ?: 0L
-                        _positionMs.value = pos
+                        val currentTime = System.currentTimeMillis()
+                        // Only update position from polling if we haven't seeked recently
+                        // Wait 300ms after a seek before resuming normal polling
+                        if (currentTime - lastSeekTime > 300L) {
+                            val pos = controller?.currentPosition ?: 0L
+                            _positionMs.value = pos
+                        }
                     } catch (_: Exception) {
                         // ignore
                     }
-                    delay(250L)
+                    delay(100L)  // Reduced from 250ms to 100ms for faster updates
                 }
             }
             onReady?.invoke()
@@ -87,6 +95,7 @@ object PlaybackManager {
             }
         }
     }
+
     fun pause() {
         controller?.pause()
     }
@@ -195,6 +204,11 @@ object PlaybackManager {
             println("PlaybackManager not initialized yet")
             return
         }
+        // Record the seek time to prevent polling from overwriting
+        lastSeekTime = System.currentTimeMillis()
+
         controller?.seekTo(positionMs)
+        // Immediately update the position state to provide instant feedback
+        _positionMs.value = positionMs
     }
 }

@@ -39,12 +39,19 @@ class LyricsViewModel: ViewModel() {
 
         // Keep original JSON order; do not sort by timestamp so empty entries remain at their original positions
         return parsed
-            .map { JsonLyricLine -> FormattedLyricLine(JsonLyricLine.time, parseTimeToMs(JsonLyricLine.time), if (JsonLyricLine.line.trim().isEmpty()) "♪" else JsonLyricLine.line.trim()) }
+            .map { jsonLine ->
+                val timeMs = parseTimeToMs(jsonLine.time)
+                val displayLine = if (jsonLine.line.trim().isEmpty()) "♪" else jsonLine.line.trim()
+                FormattedLyricLine(jsonLine.time, timeMs, displayLine).also {
+                    println("LyricsViewModel: Formatted line - time=${jsonLine.time}, timeMs=$timeMs, line='$displayLine'")
+                }
+            }
     }
 
     // Seek to a specific time string; if parsing fails, no-op
     fun seekToTime(time: String?) {
         val ms = parseTimeToMs(time)
+        println("LyricsViewModel: Seeking to time='$time' parsed as ${ms}ms")
         if (ms == Long.MAX_VALUE) return
         PlaybackManager.seekToPosition(ms)
     }
@@ -60,28 +67,34 @@ class LyricsViewModel: ViewModel() {
             var seconds = 0L
             var fractionMs = 0L
 
-            // If there's a dot in the seconds part (mm:ss.xx), parse the fraction from that
+            // Parse the seconds part, which may contain a decimal (mm:ss.cs format)
             if (parts[1].contains('.')) {
                 val secParts = parts[1].split('.')
                 seconds = secParts.getOrNull(0)?.toLongOrNull() ?: 0L
                 val fracStr = secParts.getOrNull(1) ?: ""
+
                 if (fracStr.isNotEmpty()) {
-                    fractionMs = when (fracStr.length) {
-                        1 -> (fracStr.toLongOrNull() ?: 0L) * 100L // .1 => 100 ms
-                        2 -> (fracStr.toLongOrNull() ?: 0L) * 10L  // .12 => 120 ms (centiseconds)
-                        else -> fracStr.take(3).toLongOrNull() ?: 0L // .123 => 123 ms (milliseconds)
+                    // The decimal part represents centiseconds (hundredths of a second)
+                    // So we need to convert to milliseconds: centiseconds * 10
+                    val centiseconds = when (fracStr.length) {
+                        1 -> (fracStr.toLongOrNull() ?: 0L) * 10L  // .8 => 80 centiseconds
+                        2 -> fracStr.toLongOrNull() ?: 0L          // .78 => 78 centiseconds
+                        else -> fracStr.take(2).toLongOrNull() ?: 0L // .783 => 78 centiseconds
                     }
+                    fractionMs = centiseconds * 10L  // Convert centiseconds to milliseconds
                 }
             } else {
-                // No dot. If a third part exists, interpret it as centiseconds (mm:ss:cc)
+                // No dot in the seconds part
                 seconds = parts[1].toLongOrNull() ?: 0L
+
+                // If a third part exists, interpret it as centiseconds (mm:ss:cc)
                 if (parts.size >= 3) {
                     val centis = parts[2].toLongOrNull() ?: 0L
                     fractionMs = centis * 10L
                 }
             }
 
-            return minutes * 60_000L + seconds * 1000L + fractionMs
+            return minutes * 60_000L + seconds * 1_000L + fractionMs
         } catch (e: Exception) {
             return Long.MAX_VALUE
         }

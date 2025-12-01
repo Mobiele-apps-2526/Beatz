@@ -1,34 +1,24 @@
 package be.ucll.beatz.ui.views
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import be.ucll.beatz.ui.theme.SongCard
 import be.ucll.beatz.viewmodels.LyricsViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun LyricsView(viewModel: LyricsViewModel) {
@@ -39,7 +29,6 @@ fun LyricsView(viewModel: LyricsViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(songColor)
-            .padding(16.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -47,13 +36,13 @@ fun LyricsView(viewModel: LyricsViewModel) {
             verticalArrangement = Arrangement.Top
         ) {
             NowPlaying(viewModel)
-            LyricsScreen(viewModel)
+            LyricsScreen(viewModel, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-fun LyricsScreen(viewModel: LyricsViewModel) {
+fun LyricsScreen(viewModel: LyricsViewModel, modifier: Modifier = Modifier) {
     val currentSong by viewModel.currentSong.collectAsState()
     val lyricsJson = currentSong?.lyrics
 
@@ -64,47 +53,64 @@ fun LyricsScreen(viewModel: LyricsViewModel) {
 
     val lines = viewModel.formatJsonLyrics(lyricsJson)
     val currentPos by viewModel.playbackPosition.collectAsState(initial = 0L)
-    val currentIndex = lines.indexOfLast { it.timeMs <= currentPos }
-    if (lines.isEmpty()) {
-        Text("No lyrics available for this song.", color = Color.White)
-    } else {
-        val listState = rememberLazyListState()
-        val viewportHeight = remember { androidx.compose.runtime.mutableStateOf(0) }
-        val density = LocalDensity.current
-        val itemHeight = 48.dp
-        val itemHeightPx = with(density) { itemHeight.toPx() }
+    val scope = rememberCoroutineScope()
 
-        // When the currentIndex changes, animate scroll to place the current item roughly in the center
-        LaunchedEffect(currentIndex, viewportHeight.value) {
-            if (currentIndex >= 0 && viewportHeight.value > 0) {
-                val centerOffset = (viewportHeight.value / 2f - itemHeightPx / 2f).toInt().coerceAtLeast(0)
+    var userSelectedIndex by remember { mutableStateOf(-1) }
+
+    val currentIndex = lines.indexOfLast { it.timeMs <= currentPos }
+
+        // Reset userSelectedIndex if playback continues after click
+        LaunchedEffect(currentIndex, userSelectedIndex) {
+            if (userSelectedIndex != -1 && currentIndex > userSelectedIndex) {
+                userSelectedIndex = -1
+            }
+        }
+
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val itemHeight = 48.dp
+    val itemHeightPx = with(density) { itemHeight.toPx() }
+
+    // Auto-scroll
+    LaunchedEffect(currentIndex) {
+        if (currentIndex >= 0) {
+            val viewportHeightPx = listState.layoutInfo.viewportEndOffset
+            val centerOffset = (viewportHeightPx / 2f - itemHeightPx / 2f).toInt().coerceAtLeast(0)
+            scope.launch {
                 listState.animateScrollToItem(currentIndex, centerOffset)
             }
         }
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .onSizeChanged { viewportHeight.value = it.height },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            itemsIndexed(lines) { index, line ->
-                val isClickable = (line.time != null && line.timeMs < Long.MAX_VALUE)
-                val clickModifier = if (isClickable) Modifier.clickable { viewModel.seekToTime(line.time) } else Modifier
+    }
 
-                Text(
-                    text = line.line,
-                    color = if (index == currentIndex) Color.White else Color(0xFF9E9E9E),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(itemHeight)
-                        .then(clickModifier)
-                        .padding(vertical = 2.dp)
-                )
-            }
+    LazyColumn(
+        state = listState,
+        modifier = modifier
+            .fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        itemsIndexed(lines) { index, line ->
+            val isCurrent = index == currentIndex
+            val isSelected = index == userSelectedIndex
+
+            Text(
+                text = line.line,
+                color = if (isCurrent || isSelected) Color.White else Color(0xFF9E9E9E),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(itemHeight)
+                    .clickable {
+                        if (line.timeMs < Long.MAX_VALUE) {
+                            scope.launch {
+                                viewModel.seekToTime(line.time)
+                                userSelectedIndex = index
+                                listState.animateScrollToItem(index)
+                            }
+                        }
+                    }
+                    .padding(vertical = 2.dp)
+            )
         }
     }
 }
