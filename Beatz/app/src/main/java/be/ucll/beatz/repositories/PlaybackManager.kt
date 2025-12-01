@@ -3,23 +3,23 @@ package be.ucll.beatz.repositories
 import android.content.ComponentName
 import android.content.Context
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import be.ucll.beatz.models.DownloadInfo
+import be.ucll.beatz.models.DownloadStatus
 import be.ucll.beatz.models.Song
+import be.ucll.beatz.services.DownloadDatabase
 import be.ucll.beatz.services.PlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import java.io.File
 
 object PlaybackManager {
+
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var isInitialized = false
@@ -32,66 +32,129 @@ object PlaybackManager {
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
-    // Track when we last performed a seek to avoid polling from overwriting it
     private var lastSeekTime = 0L
-
-    // Coroutine scope for polling the position
     private val pollingScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
+    private lateinit var downloadDao: be.ucll.beatz.services.DownloadDao
+    private lateinit var appContext: Context
+    private val dbScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    /** Initialize the MediaController and download DAO */
     fun initialize(context: Context, onReady: (() -> Unit)? = null) {
         if (isInitialized) {
             onReady?.invoke()
             return
         }
 
-        val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+        appContext = context.applicationContext
+        downloadDao = DownloadDatabase.getInstance(appContext).downloadDao()
+
+        val sessionToken = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+        controllerFuture = MediaController.Builder(appContext, sessionToken).buildAsync()
 
         controllerFuture?.addListener({
             controller = controllerFuture?.get()
             isInitialized = true
-            // Start polling playback position periodically
+
+            // Start polling playback position
             pollingScope.launch {
                 while (true) {
                     try {
                         val currentTime = System.currentTimeMillis()
-                        // Only update position from polling if we haven't seeked recently
-                        // Wait 300ms after a seek before resuming normal polling
                         if (currentTime - lastSeekTime > 300L) {
-                            val pos = controller?.currentPosition ?: 0L
-                            _positionMs.value = pos
+                            _positionMs.value = controller?.currentPosition ?: 0L
                         }
-                    } catch (_: Exception) {
-                        // ignore
-                    }
-                    delay(100L)  // Reduced from 250ms to 100ms for faster updates
+                    } catch (_: Exception) {}
+                    delay(100L)
                 }
             }
+
             onReady?.invoke()
         }, MoreExecutors.directExecutor())
     }
 
+    /** Play a song, preferring local file if downloaded */
     fun play(song: Song) {
         if (controller == null) {
             println("PlaybackManager not initialized yet")
             return
         }
 
-        val index = queue.indexOf(song)
+        dbScope.launch {
+            val downloadInfo = downloadDao.getDownload(song.id)
+            val uri = if (downloadInfo?.status == DownloadStatus.COMPLETED && downloadInfo.localPath != null) {
+                "file://${downloadInfo.localPath}"
+            } else {
+                song.audio
+            }
 
-        if (index != -1) {
-            // Song is in the queue, skip to it
-            controller?.seekTo(index, 0)
-            controller?.prepare()
-            controller?.play()
-            _currentSong.value = song
-        } else {
-            // Song not in queue, play it
-            song.audio?.let { audioUrl ->
-                controller?.setMediaItem(MediaItem.fromUri(audioUrl))
-                controller?.prepare()
-                controller?.play()
-                _currentSong.value = song
+            withContext(Dispatchers.Main) {
+                if (uri != null) {
+                    controller?.setMediaItem(MediaItem.fromUri(uri))
+                    controller?.prepare()
+                    controller?.play()
+                    _currentSong.value = song
+                }
+            }
+            download(song, File(appContext.cacheDir, "${song.id}.mp3"))
+        }
+    }
+
+    /** Add song to queue (does not download automatically) */
+    fun addToQueue(song: Song) {
+        if (controller == null) return
+        queue.add(song)
+
+        dbScope.launch {
+            val downloadInfo = downloadDao.getDownload(song.id)
+            if (downloadInfo == null) {
+                downloadDao.insert(
+                    DownloadInfo(
+                        songId = song.id,
+                        localPath = null,
+                        status = DownloadStatus.IDLE
+                    )
+                )
+            }
+        }
+
+        song.audio?.let { audioUrl ->
+            controller?.addMediaItem(MediaItem.fromUri(audioUrl))
+        }
+    }
+
+    /** Download a song to local storage */
+    fun download(song: Song, targetFile: File) {
+        dbScope.launch {
+            val info = DownloadInfo(
+                songId = song.id,
+                status = DownloadStatus.DOWNLOADING,
+                localPath = null
+            )
+            downloadDao.insert(info)
+
+            try {
+                // simple example using URL stream (replace with your preferred downloader)
+                val url = song.audio ?: throw Exception("No audio URL")
+                val connection = java.net.URL(url).openStream()
+                targetFile.outputStream().use { fileOut ->
+                    connection.copyTo(fileOut)
+                }
+
+                // update status
+                downloadDao.update(info.copy(status = DownloadStatus.COMPLETED, localPath = targetFile.absolutePath))
+            } catch (e: Exception) {
+                downloadDao.update(info.copy(status = DownloadStatus.FAILED, error = e.message))
+            }
+        }
+    }
+
+    /** Get current download status */
+    fun getDownloadStatus(songId: String, callback: (DownloadStatus?) -> Unit) {
+        dbScope.launch {
+            val status = downloadDao.getDownload(songId.toInt())?.status
+            withContext(Dispatchers.Main) {
+                callback(status)
             }
         }
     }
@@ -120,6 +183,27 @@ object PlaybackManager {
         }
     }
 
+    fun seekToPosition(positionMs: Long) {
+        if (controller == null) return
+        lastSeekTime = System.currentTimeMillis()
+        controller?.seekTo(positionMs)
+        _positionMs.value = positionMs
+    }
+
+    fun getQueue(): List<Song> = queue.toList()
+    fun clearQueue() {
+        controller?.let { ctrl ->
+            // Keep current song, remove everything else
+            val currentIndex = ctrl.currentMediaItemIndex
+            val targetSize = currentIndex + 1
+            while (queue.size > targetSize) {
+                queue.removeAt(queue.size - 1)
+                val mediaCount = ctrl.mediaItemCount
+                if (mediaCount > 0) ctrl.removeMediaItem(mediaCount - 1)
+            }
+        }
+    }
+
     fun skipTo(song: Song) {
         val index = queue.indexOf(song)
         if (index == -1) {
@@ -127,88 +211,19 @@ object PlaybackManager {
             return
         }
 
-        repeat(index) {
-            queue.removeAt(0)
-            controller?.removeMediaItem(0)
-        }
-
-        // Seek to start of this song (now at index 0)
-        controller?.seekTo(0, 0)
-        controller?.play()
-        _currentSong.value = song
-    }
-
-    fun addToQueue(song: Song) {
-        if (controller == null) {
-            println("PlaybackManager not initialized yet")
-            return
-        }
-
-        song.audio?.let { audioUrl ->
-            queue.add(song)
-            controller?.addMediaItem(MediaItem.fromUri(audioUrl))
-        }
-    }
-
-    fun clearQueue() {
-        if (controller == null) {
-            println("PlaybackManager not initialized yet")
-            return
-        }
-
-        // Keep current song, remove everything after it
-        val currentIndex = controller?.currentMediaItemIndex ?: 0
-
-        // If there are items after the current one, remove them from both queue and controller
-        val targetSize = currentIndex + 1
-        while (queue.size > targetSize) {
-            // remove last element from our queue
-            queue.removeAt(queue.size - 1)
-
-            // remove last media item from controller if present
-            val mediaCount = controller?.mediaItemCount ?: 0
-            if (mediaCount > 0) {
-                controller?.removeMediaItem(mediaCount - 1)
+        controller?.let { ctrl ->
+            // Remove songs before the selected one
+            repeat(index) {
+                queue.removeAt(0)
+                if (ctrl.mediaItemCount > 0) ctrl.removeMediaItem(0)
             }
+
+            // Seek to start of the selected song
+            ctrl.seekTo(0, 0)
+            ctrl.play()
+            _currentSong.value = song
         }
     }
-
-    fun getQueue(): List<Song> = queue.toList()
-
     fun getCurrentSong(): Song? = _currentSong.value
     fun getCurrentPositionMs(): Long = _positionMs.value
-
-    fun toggleShuffle() {
-        controller?.shuffleModeEnabled = !(controller?.shuffleModeEnabled ?: false)
-    }
-
-    fun toggleRepeatOnce() {
-        controller?.repeatMode =
-            if (controller?.repeatMode == Player.REPEAT_MODE_ONE)
-                Player.REPEAT_MODE_OFF
-            else
-                Player.REPEAT_MODE_ONE
-    }
-
-    fun toggleRepeatAll() {
-        controller?.repeatMode =
-            if (controller?.repeatMode == Player.REPEAT_MODE_ALL)
-                Player.REPEAT_MODE_OFF
-            else
-                Player.REPEAT_MODE_ALL
-    }
-
-    // Seek within the current media item
-    fun seekToPosition(positionMs: Long) {
-        if (controller == null) {
-            println("PlaybackManager not initialized yet")
-            return
-        }
-        // Record the seek time to prevent polling from overwriting
-        lastSeekTime = System.currentTimeMillis()
-
-        controller?.seekTo(positionMs)
-        // Immediately update the position state to provide instant feedback
-        _positionMs.value = positionMs
-    }
 }
