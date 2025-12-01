@@ -14,7 +14,9 @@ import be.ucll.beatz.repositories.PlaybackManager
 import be.ucll.beatz.repositories.SongRepository
 import be.ucll.beatz.services.PlaylistDatabase
 import be.ucll.beatz.ui.theme.BeatzTheme
+import be.ucll.beatz.ui.views.LyricsView
 import be.ucll.beatz.ui.views.SearchView
+import be.ucll.beatz.viewmodels.LyricsViewModel
 import be.ucll.beatz.viewmodels.SearchViewModel
 import com.example.monkeyfinder.repositories.PlaylistDatabaseRepository
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
-    private val searchViewModel: SearchViewModel by viewModels()
+    private val lyricsViewmodel: LyricsViewModel by viewModels()
     private val songRepository = SongRepository()
     private lateinit var playlistRepository: PlaylistDatabaseRepository
 
@@ -39,9 +41,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             playlistRepository.seed()
             Log.d("PlaylistDatabaseRepository", "Playlists seeded")
-            Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylists().toString())
             Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylist("favorites").toString())
-            Log.d("PlaylistDatabaseRepository", playlistRepository.getPlaylist("Workout").toString())
         }
 
         lifecycleScope.launch {
@@ -53,13 +53,13 @@ class MainActivity : ComponentActivity() {
                     emptyList()
                 }
             }
-            searchViewModel.setSongs(songs)
+            lyricsViewmodel.setCurrentSong(songs[0])
         }
 
         setContent {
             BeatzTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    SearchView(viewModel = searchViewModel)
+                    LyricsView(lyricsViewmodel)
                 }
             }
         }

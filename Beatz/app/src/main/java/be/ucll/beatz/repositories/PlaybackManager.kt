@@ -13,6 +13,11 @@ import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 object PlaybackManager {
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -23,6 +28,12 @@ object PlaybackManager {
 
     private val _currentSong = MutableStateFlow<Song?>(null)
     val currentSong: StateFlow<Song?> = _currentSong.asStateFlow()
+
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+
+    // Coroutine scope for polling the position
+    private val pollingScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     fun initialize(context: Context, onReady: (() -> Unit)? = null) {
         if (isInitialized) {
@@ -36,6 +47,18 @@ object PlaybackManager {
         controllerFuture?.addListener({
             controller = controllerFuture?.get()
             isInitialized = true
+            // Start polling playback position periodically
+            pollingScope.launch {
+                while (true) {
+                    try {
+                        val pos = controller?.currentPosition ?: 0L
+                        _positionMs.value = pos
+                    } catch (_: Exception) {
+                        // ignore
+                    }
+                    delay(250L)
+                }
+            }
             onReady?.invoke()
         }, MoreExecutors.directExecutor())
     }
@@ -49,19 +72,19 @@ object PlaybackManager {
         val index = queue.indexOf(song)
 
         if (index != -1) {
-              // Song is in the queue, skip to it
-                controller?.seekTo(index, 0)
+            // Song is in the queue, skip to it
+            controller?.seekTo(index, 0)
+            controller?.prepare()
+            controller?.play()
+            _currentSong.value = song
+        } else {
+            // Song not in queue, play it
+            song.audio?.let { audioUrl ->
+                controller?.setMediaItem(MediaItem.fromUri(audioUrl))
                 controller?.prepare()
                 controller?.play()
                 _currentSong.value = song
-            } else {
-                // Song not in queue, play it
-                song.audio?.let { audioUrl ->
-                    controller?.setMediaItem(MediaItem.fromUri(audioUrl))
-                    controller?.prepare()
-                    controller?.play()
-                    _currentSong.value = song
-                }
+            }
         }
     }
     fun pause() {
@@ -144,6 +167,7 @@ object PlaybackManager {
     fun getQueue(): List<Song> = queue.toList()
 
     fun getCurrentSong(): Song? = _currentSong.value
+    fun getCurrentPositionMs(): Long = _positionMs.value
 
     fun toggleShuffle() {
         controller?.shuffleModeEnabled = !(controller?.shuffleModeEnabled ?: false)
@@ -163,5 +187,14 @@ object PlaybackManager {
                 Player.REPEAT_MODE_OFF
             else
                 Player.REPEAT_MODE_ALL
+    }
+
+    // Seek within the current media item
+    fun seekToPosition(positionMs: Long) {
+        if (controller == null) {
+            println("PlaybackManager not initialized yet")
+            return
+        }
+        controller?.seekTo(positionMs)
     }
 }

@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import coil.compose.rememberAsyncImagePainter
 import be.ucll.beatz.models.Song
 
@@ -33,10 +35,13 @@ fun PlayerView(
     onRepeatClick: () -> Unit,
     playbackProgress: Float
 ) {
+    val songColor = Color(
+        currentSong.color?.toColorInt() ?: 0xFF1C1B1F.toInt()
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(songColor)
             .padding(16.dp)
     ) {
         Column(
