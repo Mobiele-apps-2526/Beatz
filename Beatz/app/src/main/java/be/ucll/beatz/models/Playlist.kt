@@ -11,6 +11,8 @@ data class Playlist(
     val duration: Int = 0,
     val image: String
 ) {
+    // Use name as the unique identifier for navigation
+    val id: String get() = name
     companion object {
         @TypeConverter
         @JvmStatic
