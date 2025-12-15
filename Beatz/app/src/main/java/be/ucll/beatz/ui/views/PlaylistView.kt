@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import be.ucll.beatz.models.Playlist
 import be.ucll.beatz.models.Song
 import be.ucll.beatz.ui.components.AddToPlaylistDialog
-import be.ucll.beatz.ui.theme.SongCard
+import be.ucll.beatz.ui.components.SongCard
 import be.ucll.beatz.viewmodels.LibraryViewModel
 import coil.compose.AsyncImage
 

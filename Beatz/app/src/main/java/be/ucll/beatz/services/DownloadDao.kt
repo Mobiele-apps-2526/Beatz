@@ -14,7 +14,4 @@ interface DownloadDao {
 
     @Query("SELECT * FROM downloads WHERE songId = :id LIMIT 1")
     suspend fun getDownload(id: Int): DownloadInfo?
-
-    @Query("SELECT * FROM downloads")
-    suspend fun getAllDownloads(): List<DownloadInfo>
 }

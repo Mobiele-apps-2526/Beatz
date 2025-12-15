@@ -1,4 +1,4 @@
-package be.ucll.beatz.ui.theme
+package be.ucll.beatz.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -10,12 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,44 +33,14 @@ import androidx.compose.ui.unit.dp
 import be.ucll.beatz.models.Song
 import coil.compose.rememberAsyncImagePainter
 
-@Composable
-fun ClickableText(
-    text: String,
-    onClick: () -> Unit
-) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier
-            .clickable { onClick() }
-            .padding(8.dp)
-    )
-}
-@Composable
-fun SongList(
-    songs: List<Song>,
-    onListItemClick: (Song) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Box(modifier = Modifier.weight(weight = 0.9f, fill = true)) {
-            LazyColumn {
-                items(songs) { song ->
-                    SongCard(
-                        song = song,
-                        onItemClick = onListItemClick
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun SongCard(
     song: Song,
-    onItemClick: (Song) -> Unit
+    onItemClick: (Song) -> Unit,
+    onAddToQueue: ((Song) -> Unit)? = null,
+    onAddToPlaylist: ((Song) -> Unit)? = null,
+    onRemoveFromPlaylist: ((Song) -> Unit)? = null
 ) {
     Card(
         colors = CardDefaults.cardColors(
@@ -94,7 +68,9 @@ fun SongCard(
                 )
             }
             Spacer(modifier = Modifier.width(4.dp))
-            Column {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.headlineSmall,
@@ -109,6 +85,44 @@ fun SongCard(
                 )
             }
 
+            // Add to playlist button (only show if callback is provided)
+            if (onAddToPlaylist != null) {
+                IconButton(
+                    onClick = { onAddToPlaylist(song) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlaylistAdd,
+                        contentDescription = "Add to playlist",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // Add to queue button (only show if callback is provided)
+            if (onAddToQueue != null) {
+                IconButton(
+                    onClick = { onAddToQueue(song) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add to queue",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // Remove from playlist button (only show if callback is provided)
+            if (onRemoveFromPlaylist != null) {
+                IconButton(
+                    onClick = { onRemoveFromPlaylist(song) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.RemoveCircleOutline,
+                        contentDescription = "Remove from playlist",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
 
     }
