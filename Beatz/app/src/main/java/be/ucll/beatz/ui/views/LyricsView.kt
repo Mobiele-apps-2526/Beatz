@@ -16,17 +16,28 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
-import be.ucll.beatz.ui.theme.SongCard
+import be.ucll.beatz.repositories.PlaybackManager
+import be.ucll.beatz.ui.components.MiniPlayer
 import be.ucll.beatz.viewmodels.LyricsViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun LyricsView(viewModel: LyricsViewModel) {
+fun LyricsView(
+    viewModel: LyricsViewModel,
+    onMiniPlayerClick: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val currentSong by viewModel.currentSong.collectAsState()
     val songColor = Color(currentSong?.color?.toColorInt() ?: 0xFF1C1B1F.toInt())
+    val playbackPosition by viewModel.playbackPosition.collectAsState()
+    
+    // Calculate progress
+    val duration = currentSong?.duration?.times(1000L) ?: 1L
+    val progress = if (duration > 0) (playbackPosition.toFloat() / duration.toFloat()) else 0f
+    val isPlaying = PlaybackManager.isPlaying()
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(songColor)
     ) {
@@ -35,7 +46,24 @@ fun LyricsView(viewModel: LyricsViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            NowPlaying(viewModel)
+            // Mini Player at top
+            currentSong?.let { song ->
+                MiniPlayer(
+                    currentSong = song,
+                    progress = progress,
+                    isPlaying = isPlaying,
+                    onMiniPlayerClick = onMiniPlayerClick,
+                    onPlayPauseClick = {
+                        if (isPlaying) {
+                            PlaybackManager.pause()
+                        } else {
+                            PlaybackManager.resume()
+                        }
+                    },
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+            
             LyricsScreen(viewModel, Modifier.weight(1f))
         }
     }
@@ -47,7 +75,12 @@ fun LyricsScreen(viewModel: LyricsViewModel, modifier: Modifier = Modifier) {
     val lyricsJson = currentSong?.lyrics
 
     if (lyricsJson.isNullOrBlank()) {
-        Text("No lyrics available for this song.", color = Color.White)
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("No lyrics available for this song.", color = Color.White)
+        }
         return
     }
 
@@ -112,16 +145,5 @@ fun LyricsScreen(viewModel: LyricsViewModel, modifier: Modifier = Modifier) {
                     .padding(vertical = 2.dp)
             )
         }
-    }
-}
-
-@Composable
-fun NowPlaying(viewModel: LyricsViewModel) {
-    val currentSong by viewModel.currentSong.collectAsState()
-    currentSong?.let { song ->
-        SongCard(
-            song = song,
-            onItemClick = { viewModel.currentSongClick(it) }
-        )
     }
 }

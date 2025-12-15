@@ -24,16 +24,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.ucll.beatz.models.Genre
 import be.ucll.beatz.models.Mood
-import be.ucll.beatz.ui.theme.SongList
+import be.ucll.beatz.models.Song
+import be.ucll.beatz.ui.components.AddToPlaylistDialog
+import be.ucll.beatz.ui.components.SongList
+import be.ucll.beatz.viewmodels.LibraryViewModel
 import be.ucll.beatz.viewmodels.SearchViewModel
 
 @Composable
 fun SearchView(
     modifier: Modifier = Modifier,
-    viewModel: SearchViewModel = viewModel()
+    viewModel: SearchViewModel = viewModel(),
+    libraryViewModel: LibraryViewModel? = null
 ) {
     val songs by viewModel.suggestions.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val playlists by libraryViewModel?.playlists?.collectAsState() ?: remember { mutableStateOf(emptyList()) }
+    
+    // State for the add to playlist dialog
+    var showAddToPlaylistDialog by remember { mutableStateOf(false) }
+    var selectedSongForPlaylist by remember { mutableStateOf<Song?>(null) }
 
     Column(modifier.fillMaxSize()) {
         SimpleSearchBar(
@@ -58,9 +67,35 @@ fun SearchView(
             SongList(
                 songs = songs,
                 onListItemClick = { song -> viewModel.playSong(song) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                onAddToQueue = { song -> viewModel.addToQueue(song) },
+                onAddToPlaylist = if (libraryViewModel != null) {
+                    { song ->
+                        selectedSongForPlaylist = song
+                        showAddToPlaylistDialog = true
+                    }
+                } else null
             )
         }
+    }
+    
+    // Add to Playlist Dialog
+    if (showAddToPlaylistDialog && selectedSongForPlaylist != null) {
+        AddToPlaylistDialog(
+            song = selectedSongForPlaylist!!,
+            playlists = playlists,
+            onPlaylistSelected = { playlist ->
+                selectedSongForPlaylist?.id?.let { songId ->
+                    libraryViewModel?.addSongToPlaylist(playlist.name, songId)
+                }
+                showAddToPlaylistDialog = false
+                selectedSongForPlaylist = null
+            },
+            onDismiss = {
+                showAddToPlaylistDialog = false
+                selectedSongForPlaylist = null
+            }
+        )
     }
 }
 

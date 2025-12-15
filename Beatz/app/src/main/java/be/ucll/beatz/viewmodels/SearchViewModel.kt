@@ -97,4 +97,8 @@ class SearchViewModel : ViewModel() {
     fun setSongs(allSongs: List<Song>) {
         _songs.value = allSongs
     }
+
+    fun addToQueue(song: Song) {
+        PlaybackManager.addToQueue(song)
+    }
 }

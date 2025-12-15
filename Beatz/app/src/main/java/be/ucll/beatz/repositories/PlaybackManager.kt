@@ -150,7 +150,7 @@ object PlaybackManager {
                     }
                 }
                 // Download for caching - will be cleaned up after song finishes playing
-                downloadSongForCache(song)
+                downloadSong(song)
             }
         }
         updateQueueFlow()
@@ -191,7 +191,7 @@ object PlaybackManager {
             
             // Start downloading for cache if not already cached
             if (downloadInfo?.status != DownloadStatus.COMPLETED) {
-                downloadSongForCache(song)
+                downloadSong(song)
             }
         }
         
@@ -199,7 +199,7 @@ object PlaybackManager {
     }
 
     /** Download a song for caching (runs in background) */
-    private fun downloadSongForCache(song: Song) {
+    private fun downloadSong(song: Song) {
         dbScope.launch {
             val downloadInfo = downloadDao.getDownload(song.id)
             
@@ -233,32 +233,6 @@ object PlaybackManager {
             } catch (e: Exception) {
                 downloadDao.update(info.copy(status = DownloadStatus.FAILED, error = e.message))
                 println("Failed to cache song: ${song.title} - ${e.message}")
-            }
-        }
-    }
-
-    /** Download a song to local storage (public API for manual downloads) */
-    fun download(song: Song, targetFile: File) {
-        dbScope.launch {
-            val info = DownloadInfo(
-                songId = song.id,
-                status = DownloadStatus.DOWNLOADING,
-                localPath = null
-            )
-            downloadDao.insert(info)
-
-            try {
-                // simple example using URL stream (replace with your preferred downloader)
-                val url = song.audio ?: throw Exception("No audio URL")
-                val connection = java.net.URL(url).openStream()
-                targetFile.outputStream().use { fileOut ->
-                    connection.copyTo(fileOut)
-                }
-
-                // update status
-                downloadDao.update(info.copy(status = DownloadStatus.COMPLETED, localPath = targetFile.absolutePath))
-            } catch (e: Exception) {
-                downloadDao.update(info.copy(status = DownloadStatus.FAILED, error = e.message))
             }
         }
     }
